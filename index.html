@@ -41,6 +41,10 @@
     letter-spacing: -0.01em;
   }
 
+  body:has(dialog[open]) {
+  overflow: hidden;
+}
+
   header {
     max-width: 1080px;
     margin: 0 auto;
@@ -270,6 +274,7 @@ select {
     max-height: calc(90vh - 2.2rem);
     overflow-y: auto;
     overflow-x: hidden;
+    overscroll-behavior: contain;
     background: #fffdf8;
     background-image:
       repeating-linear-gradient(
@@ -1424,36 +1429,69 @@ const yyyy = today.getFullYear();
 dateElement.textContent = `${mm}.${dd}.${yyyy}`;
 
 /* ============================================================
-   DOWNLOAD LIBRARY CARD
+   DOWNLOAD LIBRARY CARD (iOS & Mobile Safe)
    ============================================================ */
 document.getElementById("downloadCardBtn").addEventListener("click", async function () {
   const card = document.getElementById("libraryCard");
   const btn = this;
-  
+
   btn.textContent = "Generating card...";
   btn.disabled = true;
-  
+
   try {
     await document.fonts.ready;
     const canvas = await html2canvas(card, {
       scale: 2,
-      backgroundColor: null,
+      backgroundColor: "#ffffff",
       useCORS: true
     });
 
-    const link = document.createElement("a");
-    link.download = "LitArchive-Library-Card.png";
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+    canvas.toBlob(async (blob) => {
+      if (!blob) throw new Error("Canvas export failed");
+
+      const file = new File([blob], "LitArchive-Library-Card.png", { type: "image/png" });
+      const blobUrl = URL.createObjectURL(blob);
+
+      // 1. Try native iOS Share Sheet (best experience on iPhone/iPad)
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: "LitArchive Library Card"
+          });
+          return;
+        } catch (shareErr) {
+          // If user cancels share sheet, stop here; otherwise fall through to download
+          if (shareErr.name === "AbortError") return;
+        }
+      }
+
+      // 2. Standard download for Desktop & Android
+      const link = document.createElement("a");
+      link.download = "LitArchive-Library-Card.png";
+      link.href = blobUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // 3. Fallback for iOS browsers that ignore <a download>
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (isIOS) {
+        window.open(blobUrl, "_blank");
+      }
+
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+    }, "image/png");
   } catch (err) {
     console.error("Failed to generate library card:", err);
-    alert("Could not generate the image. Please try again.");
+    alert("Could not generate the image. Please open the site in Safari and try again.");
   } finally {
     btn.textContent = "Download Library Card";
     btn.disabled = false;
   }
 });
-
+  
 /* ============================================================
    START
    ============================================================ */
