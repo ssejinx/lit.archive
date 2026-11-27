@@ -11,7 +11,7 @@
 
 ## About the Project
 
-**Lit. Archive** is an interactive web database built for our **Great Books** course. It curates 15 classic and contemporary literary works spanning novels, epic poetry, lyric collections, and speculative fiction—paired with reading notes, thematic tags, historical context, and a customizable digital library card.
+**Lit. Archive** is an interactive web database built for our **Great Books** course. It curates 15 classic and contemporary literary works spanning novels, epic poetry, lyric collections, and speculative fiction, paired with reading notes, thematic tags, historical context, and a customizable digital library card.
 
 ### Chosen Option
 
