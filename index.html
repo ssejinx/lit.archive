@@ -41,9 +41,13 @@
     letter-spacing: -0.01em;
   }
 
-  body:has(dialog[open]) {
-  overflow: hidden;
-}
+body.modal-open {
+    position: fixed;
+    left: 0;
+    right: 0;
+    width: 100%;
+    overflow: hidden;
+  }
 
   header {
     max-width: 1080px;
@@ -216,7 +220,6 @@ select {
     place-items: center;
     padding: 0;
     font-family: inherit;
-    backdrop-filter: blur(2px);
     box-shadow: 0 2px 6px rgba(0,0,0,.2);
   }
   .fav-btn:hover { background: #fff; }
@@ -254,18 +257,20 @@ select {
   /* ============================================================
      NOTEBOOK PAPER MODAL
      ============================================================ */
-  dialog {
+
+    dialog {
     max-width: 660px;
-    width: calc(100% - 2rem);
-    max-height: 90vh;
+    width: calc(100% - 1.5rem);
+    max-height: 88dvh;
     border: none;
     border-radius: 2px;
     padding: 0;
+    margin: auto;
     background: transparent;
     box-shadow: none;
-    position: relative;
+    position: fixed;
+    inset: 0;
     overflow: visible;
-    margin-top: 2.2rem;
   }
   dialog::backdrop { background: rgba(20,14,8,.55); }
 
@@ -329,20 +334,18 @@ select {
     gap: 1rem;
     margin: 0 0 var(--rule) 0;
   }
-  .notebook-header h2 {
+.notebook-header h2 {
     margin: 0;
     font-size: 1.45rem;
     font-weight: 700;
     color: #2b1f14;
     line-height: var(--rule);
-    height: var(--rule);
   }
   .notebook-header .meta {
     color: var(--muted);
     font-size: .8rem;
     margin: 0;
     line-height: var(--rule);
-    height: var(--rule);
   }
 
   .notebook a {
@@ -688,14 +691,15 @@ select {
     border-top: 1px solid var(--line);
   }
 
-  @media (max-width: 480px) {
+@media (max-width: 480px) {
     .grid { grid-template-columns: repeat(2, 1fr); gap: 2rem 1rem; }
     .book-caption h2 { font-size: .78rem; }
-    .notebook { padding: calc(var(--rule) * 2) 1.2rem 1.5rem 2.4rem; }
-    .notebook::before { left: 1.6rem; }
-    .notebook-header h2 { font-size: 1.2rem; }
-    dialog { max-height: 92vh; margin-top: 2rem; }
-    .notebook { max-height: calc(92vh - 2rem); }
+    .notebook {
+      max-height: 88dvh;
+      padding: calc(var(--rule) * 1.5) 1.1rem 1.5rem 2.2rem;
+    }
+    .notebook::before { left: 1.5rem; }
+    .notebook-header h2 { font-size: 1.15rem; }
     .library-card { padding: 1.2rem; }
     .card-table td.col-title { font-size: 0.75rem; }
   }
@@ -1278,22 +1282,40 @@ function render() {
 /* ============================================================
    OPEN THE READING ROOM — notebook-style, text on the lines
    ============================================================ */
+let savedScrollY = 0;
 
-// Helper to find URLs in text and convert them to clickable links
+function lockPageScroll() {
+  savedScrollY = window.scrollY;
+  document.body.classList.add("modal-open");
+  document.body.style.top = `-${savedScrollY}px`;
+}
+
+function unlockPageScroll() {
+  document.body.classList.remove("modal-open");
+  document.body.style.top = "";
+  window.scrollTo(0, savedScrollY);
+}
+
+function closeReadingRoom() {
+  modal.close();
+  unlockPageScroll();
+}
+
 function linkify(text) {
-  const urlRegex = /(https?:\/\/[^\s]+)/g;
-  return text.replace(urlRegex, function(url) {
-    // target="_blank" opens in a new tab. 
-    // rel="noopener noreferrer" is a security best practice.
-    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
-  });
+  const match = text.match(/^(.*?):\s*(https?:\/\/\S+)$/);
+  if (match) {
+    const [, label, url] = match;
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  }
+  return text.replace(/(https?:\/\/[^\s]+)/g, url =>
+    `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
+  );
 }
 
 function openReadingRoom(id) {
   const w = works.find(x => x.id === id);
   if (!w) return;
 
-  // Picks a consistent pastel color based on the tag's name
   const getTagStyle = (tag) => {
     let hash = 0;
     for (let i = 0; i < tag.length; i++) {
@@ -1307,7 +1329,6 @@ function openReadingRoom(id) {
   modalMeta.textContent = `${w.author} · ${w.year} · ${w.genre} · ${w.region}`;
 
   modalContent.innerHTML = `
-  
    <h3>Themes</h3>
     <div class="badges">
       ${w.themes.map(t => `<button class="badge" data-theme="${t}" style="${getTagStyle(t)}">${t}</button>`).join("")}
@@ -1334,12 +1355,13 @@ function openReadingRoom(id) {
     b.addEventListener("click", () => {
       state.theme = b.dataset.theme;
       themeSelect.value = b.dataset.theme;
-      modal.close();
+      closeReadingRoom();
       render();
       document.getElementById("stats").scrollIntoView({ behavior: "smooth", block: "center" });
     });
   });
 
+  lockPageScroll();
   modal.showModal();
   if (notebookSheet) notebookSheet.scrollTop = 0;
 }
@@ -1375,9 +1397,10 @@ document.getElementById("sort").addEventListener("change", e => {
   render();
 });
 
-document.getElementById("closeModal").addEventListener("click", () => modal.close());
-modal.addEventListener("click", e => { if (e.target === modal) modal.close(); });
-
+document.getElementById("closeModal").addEventListener("click", closeReadingRoom);
+modal.addEventListener("click", e => { if (e.target === modal) closeReadingRoom(); });
+modal.addEventListener("cancel", unlockPageScroll);
+  
 /* ============================================================
    PROFILE PICTURE UPLOAD & SAVE
    ============================================================ */
@@ -1429,7 +1452,7 @@ const yyyy = today.getFullYear();
 dateElement.textContent = `${mm}.${dd}.${yyyy}`;
 
 /* ============================================================
-   DOWNLOAD LIBRARY CARD (iOS & Mobile Safe)
+   DOWNLOAD LIBRARY CARD (Fast & iOS/Android/Desktop Safe)
    ============================================================ */
 document.getElementById("downloadCardBtn").addEventListener("click", async function () {
   const card = document.getElementById("libraryCard");
@@ -1441,51 +1464,41 @@ document.getElementById("downloadCardBtn").addEventListener("click", async funct
   try {
     await document.fonts.ready;
     const canvas = await html2canvas(card, {
-      scale: 2,
+      scale: 1.5,
       backgroundColor: "#ffffff",
-      useCORS: true
+      useCORS: true,
+      logging: false
     });
 
-    canvas.toBlob(async (blob) => {
-      if (!blob) throw new Error("Canvas export failed");
+    const dataUrl = canvas.toDataURL("image/png");
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-      const file = new File([blob], "LitArchive-Library-Card.png", { type: "image/png" });
-      const blobUrl = URL.createObjectURL(blob);
-
-      // 1. Try native iOS Share Sheet (best experience on iPhone/iPad)
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: "LitArchive Library Card"
-          });
-          return;
-        } catch (shareErr) {
-          // If user cancels share sheet, stop here; otherwise fall through to download
-          if (shareErr.name === "AbortError") return;
-        }
+    if (isIOS) {
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.write(
+          `<html><head><title>LitArchive Library Card</title><meta name="viewport" content="width=device-width,initial-scale=1"></head>` +
+          `<body style="margin:0;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;color:#fff;padding:16px;box-sizing:border-box;">` +
+          `<p style="margin:0 0 12px;font-size:14px;text-align:center;">Press and hold the card below, then tap <b>Save to Photos</b></p>` +
+          `<img src="${dataUrl}" style="max-width:100%;height:auto;border-radius:12px;" />` +
+          `</body></html>`
+        );
+        win.document.close();
+      } else {
+        window.location.href = dataUrl;
       }
-
-      // 2. Standard download for Desktop & Android
+    } else {
       const link = document.createElement("a");
       link.download = "LitArchive-Library-Card.png";
-      link.href = blobUrl;
+      link.href = dataUrl;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-
-      // 3. Fallback for iOS browsers that ignore <a download>
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      if (isIOS) {
-        window.open(blobUrl, "_blank");
-      }
-
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
-    }, "image/png");
+    }
   } catch (err) {
     console.error("Failed to generate library card:", err);
-    alert("Could not generate the image. Please open the site in Safari and try again.");
+    alert("Could not generate the image. Please try again.");
   } finally {
     btn.textContent = "Download Library Card";
     btn.disabled = false;
