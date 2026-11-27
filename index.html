@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LitArchive (Great Books)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=La+Belle+Aurore&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root {
+    --bg: #fffaef;
+    --ink: #241c14;
+    --muted: #6b5f52;
+    --line: #d8c9b2;
+    --accent: #7a3e2f;
+    --accent2: #2f5d62;
+    --paper: #fffdf8;
+    --notebook-line: #c8d8e8;
+    --notebook-margin: #e8a0a0;
+    /* the ruled-line rhythm: every text line must be a multiple of this */
+    --rule: 28px;
+    
+    /* Library Card Colors */
+    --card-bg: #ffffff;
+    --card-ink: #4a6b7c;
+    --card-dark: #2b404b;
+    --card-line: #8ba7b5;
+  }
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0;
+    font-family: "Space Mono", "Courier New", monospace;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.65;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+
+  header {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 1rem;
+  }
+
+    /* Header Logo Layout */
+  .title-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .header-logo {
+    height: 3.5rem; /* Adjust this if you want the logo bigger or smaller */
+    width: auto;
+    object-fit: contain;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.9rem, 5vw, 3rem);
+    letter-spacing: -.5px;
+    font-weight: 700;
+  }
+
+  .tagline { 
+    margin: 0 auto 1.5rem; 
+    color: var(--muted); 
+    text-align: center; 
+    max-width: 800px;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: .85rem;
+    padding: 2rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .controls label {
+    display: grid;
+    gap: .3rem;
+    font-size: .78rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+input, select {
+  font: inherit;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23241c14' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  cursor: pointer;
+}
+.controls .shelf-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: end;
+  padding-bottom: 0.55rem;
+  font-size: 0.85rem;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.controls .shelf-toggle input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+  .stats { color: var(--muted); font-size: .85rem; margin: .85rem 0 0; }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 2.75rem 1.6rem;
+    padding: 2rem 0 3rem;
+    position: relative;
+  }
+  .grid::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 1.6rem;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #cbbda6, #a8977e);
+    box-shadow: 0 8px 14px rgba(0,0,0,.14);
+  }
+
+  /* --- book card --- */
+  .book {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    outline: none;
+    transition: transform .25s ease;
+  }
+  .book:hover, .book:focus-visible {
+    transform: translateY(-6px);
+  }
+  .book:focus-visible .cover-frame { outline: 3px solid var(--accent2); outline-offset: 3px; }
+
+  .cover-frame {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    border-radius: 4px 10px 10px 4px;
+    overflow: hidden;
+    box-shadow:
+      0 12px 24px rgba(0,0,0,.18),
+      inset -10px 0 14px rgba(0,0,0,.10);
+    background: #e8e0d2;
+  }
+  .cover-frame img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .cover-frame::after {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 12px;
+    background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(0,0,0,.05));
+    border-right: 1px solid rgba(255,255,255,.15);
+    pointer-events: none;
+  }
+
+  .fav-btn {
+    position: absolute;
+    top: .5rem; right: .5rem;
+    z-index: 2;
+    background: rgba(255,255,255,.85);
+    border: 1px solid rgba(0,0,0,.15);
+    color: #3a2a1e;
+    border-radius: 999px;
+    width: 30px; height: 30px;
+    font-size: .95rem;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    font-family: inherit;
+    backdrop-filter: blur(2px);
+    box-shadow: 0 2px 6px rgba(0,0,0,.2);
+  }
+  .fav-btn:hover { background: #fff; }
+  .fav-btn.fav { background: #fffdf8; color: #7a3e2f; }
+
+  .book-caption {
+    padding: .65rem .2rem 0;
+  }
+  .book-caption h2 {
+    margin: 0;
+    font-size: .86rem;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+  .book-caption .author {
+    margin: .15rem 0 0;
+    font-size: .72rem;
+    font-style: italic;
+    color: var(--muted);
+  }
+  .book-caption .year {
+    font-size: .68rem;
+    color: var(--muted);
+    opacity: .8;
+  }
+
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--muted);
+    padding: 3rem 1rem;
+    font-style: italic;
+  }
+
+  /* ============================================================
+     NOTEBOOK PAPER MODAL
+     ============================================================ */
+  dialog {
+    max-width: 660px;
+    width: calc(100% - 2rem);
+    max-height: 90vh;
+    border: none;
+    border-radius: 2px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    position: relative;
+    overflow: visible;
+    margin-top: 2.2rem;
+  }
+  dialog::backdrop { background: rgba(20,14,8,.55); }
+
+  .notebook {
+    position: relative;
+    max-height: calc(90vh - 2.2rem);
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #fffdf8;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(var(--rule) - 1px),
+        var(--notebook-line) calc(var(--rule) - 1px),
+        var(--notebook-line) var(--rule)
+      );
+    background-attachment: local;
+    background-position: 0 calc(var(--rule) * 2);
+    box-shadow:
+      0 4px 6px rgba(0,0,0,.08),
+      0 30px 60px rgba(0,0,0,.35);
+    padding: calc(var(--rule) * 2) 2rem 2rem 3.2rem;
+    border-left: 3px solid transparent;
+    line-height: var(--rule);
+  }
+  .notebook::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 2.4rem;
+    width: 1.5px;
+    background: var(--notebook-margin);
+    opacity: .75;
+    pointer-events: none;
+  }
+
+ /* .spiral {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 2rem);
+    height: 28px;
+    background-image: radial-gradient(circle at 6px 14px, #b0a89a 5px, transparent 5.5px);
+    background-size: 28px 28px;
+    background-repeat: repeat-x;
+    background-position: center;
+    opacity: .9;
+    pointer-events: none;
+    z-index: 10;
+  }
+*/
+  .notebook * { line-height: var(--rule); }
+
+  .notebook-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin: 0 0 var(--rule) 0;
+  }
+  .notebook-header h2 {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #2b1f14;
+    line-height: var(--rule);
+    height: var(--rule);
+  }
+  .notebook-header .meta {
+    color: var(--muted);
+    font-size: .8rem;
+    margin: 0;
+    line-height: var(--rule);
+    height: var(--rule);
+  }
+
+  .notebook a {
+    color: var(--accent2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 0.2s;
+  }
+  .notebook a:hover {
+    color: var(--accent);
+  }
+
+  .close {
+    flex: 0 0 auto;
+    background: #f3ece0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    width: 34px; height: 34px;
+    font-size: .9rem;
+    cursor: pointer;
+    color: var(--muted);
+    font-family: inherit;
+    display: grid;
+    place-items: center;
+    transition: background .2s;
+    margin-top: calc((var(--rule) - 34px) / 2);
+  }
+  .close:hover { background: #e8dccb; color: var(--ink); }
+
+  .notebook h3 {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--accent2);
+    margin: var(--rule) 0 0 0;
+    font-weight: 700;
+    line-height: var(--rule);
+    height: var(--rule);
+    border-bottom: 1px solid var(--notebook-line);
+  }
+
+  .notebook p {
+    margin: 0;
+    font-size: .9rem;
+    color: #3a2a1e;
+    line-height: var(--rule);
+  }
+
+  .notebook blockquote {
+    margin: 0;
+    padding: 0 0 0 1rem;
+    border-left: 3px solid var(--accent);
+    font-style: italic;
+    color: #3a2a1e;
+    font-size: .9rem;
+    line-height: var(--rule);
+    background: rgba(255,255,255,.55);
+  }
+
+  .notebook ul {
+    margin: 0;
+    padding-left: 1.25rem;
+    list-style-position: outside;
+  }
+  .notebook li {
+    margin: 0;
+    font-size: .88rem;
+    color: #3a2a1e;
+    line-height: var(--rule);
+  }
+
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    min-height: var(--rule);
+  }
+  .badge {
+    font-size: .7rem;
+    background: #fff1da;
+    color: #4b3527;
+    border: 1px solid #dccbb0;
+    padding: 0 .6rem;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    line-height: 1.4;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .badge:hover { background: #f0e3ce; }
+
+  .quote-note {
+    color: var(--muted);
+    font-size: .78rem;
+    line-height: var(--rule);
+    margin: 0;
+  }
+
+  .page-number {
+    position: absolute;
+    bottom: 0.6rem;
+    right: 2rem;
+    font-size: .7rem;
+    color: var(--muted);
+    opacity: .7;
+    line-height: var(--rule);
+  }
+
+  /* ============================================================
+     LIBRARY CARD SECTION
+     ============================================================ */
+  .library-card-wrapper {
+    max-width: 1080px;
+    margin: 0 auto 3rem;
+    padding: 0 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .library-card {
+    background-color: var(--card-bg);
+    /* Subtle paper grid texture tuned for clean html2canvas capture */
+    background-image: 
+      linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px),
+      linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border-radius: 12px;
+    box-shadow: 
+      0 10px 30px rgba(0,0,0,0.1),
+      inset 0 0 0 1px rgba(255,255,255,0.4);
+    width: 100%;
+    max-width: 580px;
+    padding: 1.8rem 2.2rem;
+    color: var(--card-dark);
+    position: relative;
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  .card-top-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--card-ink);
+    border-bottom: 1px solid var(--card-line);
+    padding-bottom: 0.3rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .card-header h2 {
+    margin: 0;
+    font-size: 1.4rem;
+    letter-spacing: 0.05em;
+    color: var(--card-ink);
+    text-transform: uppercase;
+  }
+  .card-header p {
+    margin: 0;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--card-ink);
+    text-transform: uppercase;
+  }
+
+  .card-row {
+    display: flex;
+    border-bottom: 1px solid var(--card-line);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1rem;
+    align-items: flex-end;
+  }
+
+    .card-label-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    padding-bottom: 0.2rem;
+  }
+  .card-date {
+    font-size: 0.65rem;
+    color: var(--card-ink);
+    opacity: 0.8;
+  }
+  .card-label {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--card-ink);
+    font-weight: 700;
+  }
+
+.card-borrower {
+    width: 55%;
+    max-width: 280px;
+    margin-left: auto;
+    font-family: "La Belle Aurore", cursive;
+    font-size: 1.65rem;
+    line-height: 1.1;
+    color: var(--card-ink);
+    text-align: right;
+    padding-right: 1rem;
+    outline: none;
+    cursor: text;
+    border-radius: 4px;
+    transition: background 0.2s;
+  }
+  
+  .card-borrower:hover {
+    background: rgba(255,255,255,0.3);
+  }
+  .card-borrower:focus {
+    background: rgba(255,255,255,0.6);
+    box-shadow: 0 0 0 2px var(--card-line);
+  }
+
+    /* Profile Picture Styling */
+  .profile-pic-container {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--card-line);
+    margin-left: 1rem;
+    margin-right: 0.5rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.4);
+    transition: all 0.2s;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .profile-pic-container:hover {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: var(--card-ink);
+  }
+  .profile-pic-placeholder {
+    color: var(--card-ink);
+    font-size: 1.2rem;
+    font-weight: bold;
+    line-height: 1;
+  }
+  .profile-pic-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    inset: 0;
+  }
+  
+  .card-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 0.5rem;
+  }
+  .card-table th {
+    text-align: left;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--card-ink);
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid var(--card-line);
+  }
+  .card-table td {
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--card-line);
+    vertical-align: bottom;
+  }
+  .card-table td.col-title {
+    width: 60%;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .card-table td.col-title span {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: var(--card-dark);
+    opacity: 0.8;
+  }
+  .card-table td.col-year {
+    width: 15%;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  /* Draw vertical lines separating columns */
+  .card-table th:not(:last-child),
+  .card-table td:not(:last-child) {
+    border-right: 1px solid var(--card-line);
+    padding-right: 1rem;
+  }
+  .card-table th:not(:first-child),
+  .card-table td:not(:first-child) {
+    padding-left: 1rem;
+  }
+
+  .download-btn {
+    background: var(--accent);
+    color: var(--paper);
+    border: none;
+    border-radius: 8px;
+    padding: 0.7rem 1.4rem;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    transition: background 0.2s, transform 0.15s;
+  }
+  .download-btn:hover {
+    background: #5e2e22;
+    transform: translateY(-2px);
+  }
+  .download-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  footer {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 1rem 1.25rem 3rem;
+    color: var(--muted);
+    font-size: .78rem;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (max-width: 480px) {
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 2rem 1rem; }
+    .book-caption h2 { font-size: .78rem; }
+    .notebook { padding: calc(var(--rule) * 2) 1.2rem 1.5rem 2.4rem; }
+    .notebook::before { left: 1.6rem; }
+    .notebook-header h2 { font-size: 1.2rem; }
+    dialog { max-height: 92vh; margin-top: 2rem; }
+    .notebook { max-height: calc(92vh - 2rem); }
+    .library-card { padding: 1.2rem; }
+    .card-table td.col-title { font-size: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-wrapper">
+    <!-- Replace the src below with your exact Base64 string -->
+    <img src="data:image/png;base64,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" alt="Logo" class="header-logo" />
+    <h1>Lit. Archive</h1>
+  </div>
+  <p class="tagline">Find the books we love and endeared during our semester in great books, and the books we read (and attempted to) during the semester's course. From classic works like Dante's “The Divine Comedy” to Ann Liang’s “If you could see the sun”.</p>
+  <div class="controls">
+    <label>Search the shelf
+      <input id="search" type="search" placeholder="Title, author, theme…" />
+    </label>
+    <label>Browse by theme
+      <select id="theme"></select>
+    </label>
+    <label>Sort by
+      <select id="sort">
+        <option value="default">Shelf order</option>
+        <option value="title-az">Title (A–Z)</option>
+        <option value="author-az">Author (A–Z)</option>
+        <option value="year-asc">Year (oldest first)</option>
+        <option value="year-desc">Year (newest first)</option>
+      </select>
+    </label>
+    <label class="shelf-toggle">
+      <input id="shelfOnly" type="checkbox" />
+      Display My Shelf
+    </label>
+  </div>
+
+  <p id="stats" class="stats"></p>
+</header>
+
+<main>
+  <section id="grid" class="grid" aria-live="polite"></section>
+</main>
+
+<!-- LIBRARY CARD SECTION -->
+<section class="library-card-wrapper">
+  <div class="library-card" id="libraryCard">
+    <div class="card-top-row">
+      <span>HELLO</span>
+      <span>READER</span>
+    </div>
+    <div class="card-header">
+      <h2>Lit. Archive</h2>
+      <p>The Great Books Card</p>
+    </div>
+
+    <div class="card-row">
+      <div class="card-label-group">
+        <span class="card-date" id="cardDate"></span>
+        <span class="card-label">Borrower's Name</span>
+      </div>
+      
+      <!-- Profile Picture Area -->
+      <div class="profile-pic-container" id="profilePicContainer" title="Click to upload a photo">
+        <img id="profilePicImg" alt="Profile" style="display: none;" />
+        <span class="profile-pic-placeholder">+</span>
+      </div>
+      <input type="file" id="profilePicInput" accept="image/*" style="display: none;" />
+
+      <div class="card-borrower" contenteditable="true" spellcheck="false" title="Click to edit name">Name</div>
+    </div>
+
+
+    <table class="card-table">
+      <thead>
+        <tr>
+          <th>TITLE / FAVORITE BOOKS</th>
+          <th style="text-align: right;">YEAR</th>
+        </tr>
+      </thead>
+      <tbody id="library-card-body">
+        <!-- Filled by JavaScript -->
+      </tbody>
+    </table>
+  </div>
+
+  <button id="downloadCardBtn" class="download-btn">Download Library Card</button>
+</section>
+
+<dialog id="modal">
+  <div class="notebook" id="notebookSheet">
+    <div class="notebook-header">
+      <div>
+        <h2 id="modalTitle"></h2>
+        <p class="meta" id="modalMeta"></p>
+      </div>
+      <button class="close" id="closeModal" aria-label="Close reading room">✕</button>
+    </div>
+    <div id="modalContent"></div>
+    <div class="page-number"></div>
+  </div>
+</dialog>
+
+<footer>
+  <p><strong>Literary Archive</strong> : Course project for Great Books. All book covers are sourced through Open Library. <i>Est. 2026</i></p>
+</footer>
+
+<script>
+/* ============================================================
+   THE DATA
+   ============================================================ */
+  const works = [
+    {
+      id: "color-purple",
+      title: "The Color Purple",
+      author: "Alice Walker",
+      year: "1982",
+      genre: "Epistolary Novel",
+      region: "United States",
+      isbn: "9780791096147",
+      fallbackCover: "linear-gradient(135deg, #e9d5ff, #c4b5fd)",
+      themes: ["Race", "Gender", "Sisterhood", "Selfhood", "Language"],
+      summary: "Told through letters, Celie's story traces her survival of abuse, racism, and poverty in the American South. Through her relationships with Shug, Sofia, and her sister Nettie, she slowly grows into voice, desire, and independence.",
+      techNote: "The novel's form is its technology: letters make writing a tool of self-discovery. Oral storytelling, blues music, and quilting also function as media that preserve memory and hold a community together.",
+      quote: "I think it pisses God off if you walk by the color purple in a field somewhere and don't notice it. People think pleasing God is all God cares about. But any fool living in the world can see it always trying to please us back.",
+      quoteNote: "Shug Avery",
+      questions: "Alice Walker became the first Black woman to win the Pulitzer Prize for Fiction in 1983 for this novel. The story was adapted into a 1985 Steven Spielberg film that was nominated for eleven Academy Awards, and later became a Broadway musical. Interestingly, the novel's title was inspired by a moment in the book where Celie points to the color purple in a field and says, 'God just wants to be loved.'",
+      sources: [
+        "Book Summary: https://www.sparknotes.com/lit/purple/sparklets/",
+        "Amazon: https://share.google/lm92vbcuwEhfclOtf"
+      ]
+    },
+    {
+      id: "sunrise-reaping",
+      title: "Sunrise on the Reaping",
+      author: "Suzanne Collins",
+      year: "2025",
+      genre: "Dystopian Novel",
+      region: "Panem",
+      isbn: "9781546171461",
+      fallbackCover: "linear-gradient(135deg, #fde68a, #fecaca)",
+      themes: ["Propaganda", "Media spectacle", "Survival", "Inequality", "Rebellion"],
+      summary: "A prequel to The Hunger Games set during the 50th Games, following Haymitch Abernathy as he is forced into the Capitol's arena and becomes part of a system built on spectacle, surveillance, and control.",
+      techNote: "The Capitol rules through broadcasting, surveillance, and gamemaking technology. The arena is not just a place but a media environment designed to turn suffering into entertainment and dissent into warning.",
+      quote: "You were capable of imagining a different future. And maybe it won’t be realized today, maybe not in our lifetime. Maybe it will take generations. We’re all part of a continuum. Does that make it pointless?",
+      quoteNote: "Plutarch Heavensbee",
+      questions: "This prequel sold over 1.5 million copies worldwide in its first week, making it the biggest debut in the entire Hunger Games series. Suzanne Collins said the book was inspired by philosopher David Hume's idea of 'implicit submission' and the 'easiness with which the many are governed by the few', tying directly into its themes of propaganda and narrative control. It is set during the 50th Hunger Games, also known as the Second Quarter Quell.",
+      sources: [
+        "Book Summary: https://www.sparknotes.com/lit/sunrise-on-the-reaping/",
+        "Notability: https://share.google/JRgRsIWRjNO94y0M5"
+      ]
+    },
+    {
+      id: "little-women",
+      title: "Little Women",
+      author: "Louisa May Alcott",
+      year: "1868",
+      genre: "Novel",
+      region: "United States",
+      isbn: "006051180X",
+      fallbackCover: "linear-gradient(135deg, #fbcfe8, #fecdd3)",
+      themes: ["Family", "Gender roles", "Coming of age", "Sacrifice", "Ambition"],
+      summary: "Follows the four March sisters — Meg, Jo, Beth, and Amy — as they grow from adolescence into adulthood during and after the American Civil War, navigating poverty, ambition, love, and loss while their father is away at war.",
+      techNote: "Published in two volumes and marketed to the emerging girls' fiction market of the 1860s, the novel was shaped by serial publication and print distribution. Alcott also writes against the sentimental conventions of that market, using Jo's ambition to push back on what the medium expected of women.",
+      quote: "I want to do something splendid… something heroic or wonderful that won't be forgotten after I'm dead.",
+      quoteNote: "Jo March.",
+      questions: "Louisa May Alcott wrote the novel in just two and a half months (from May to July 1868) at Orchard House in Concord, Massachusetts. The character of Jo March was largely autobiographical; like Jo, Alcott was a tomboy who preferred to play the 'lurid' villain roles in the family theatricals. The book is loosely modeled after John Bunyan's The Pilgrim's Progress, with each sister representing a different moral flaw to overcome.",
+      sources: [
+        "Book Summary: https://www.sparknotes.com/lit/littlewomen/",
+        "Project Gutenberg: https://share.google/zRtMX9rV2zd0DeOOU"
+      ]
+    },
+    {
+      id: "great-gatsby",
+      title: "The Great Gatsby",
+      author: "F. Scott Fitzgerald",
+      year: "1925",
+      genre: "Novel",
+      region: "United States",
+      isbn: "9780143427094",
+      fallbackCover: "linear-gradient(135deg, #a7f3d0, #fef08a)",
+      themes: ["American Dream", "Class", "Illusion", "Nostalgia", "Wealth"],
+      summary: "Nick Carraway narrates the story of Jay Gatsby, a mysterious millionaire who throws lavish parties in hopes of winning back Daisy Buchanan, exposing the hollowness of the American Dream in the Jazz Age.",
+      techNote: "The novel is saturated with the technologies of the 1920s — the automobile, the telephone, the movies, the phonograph — each an instrument of both connection and disconnection. The green light and the valley of ashes are the novel's central images of technological modernity and its waste.",
+      quote: "And so with the sunshine and the great bursts of leaves growing on the trees, just as things grow in fast movies, I had that familiar conviction that life was beginning over again with the summer",
+      quoteNote: "Nick Carraway",
+      questions: "F. Scott Fitzgerald was so taken by the original dust jacket art—an illustration of a woman's face with glowing eyes floating above a nighttime cityscape—that he wrote to his editor, 'For Christ's sake don't give anyone that jacket you're saving for me. I've written it into the book'. He also heavily considered naming the novel Trimalchio in West Egg (a reference to a character known for lavish parties in ancient Roman literature) before settling on The Great Gatsby.",
+      sources: [
+        "Book Summary: https://www.sparknotes.com/lit/gatsby/",
+        "Planet EBook: https://share.google/Wfke03ENMf99D95BX"
+      ]
+    },
+    {
+      id: "crime-punishment",
+      title: "Crime and Punishment",
+      author: "Fyodor Dostoevsky",
+      year: "1866",
+      genre: "Novel",
+      region: "Russia",
+      isbn: "0140621806",
+      fallbackCover: "linear-gradient(135deg, #fecaca, #fda4af)",
+      themes: ["Guilt", "Redemption", "Nihilism", "Justice", "Suffering"],
+      summary: "Raskolnikov, a poor former student in St. Petersburg, murders a pawnbroker and her sister, then wrestles with guilt, paranoia, and the possibility of redemption through suffering and love.",
+      techNote: "Serialized in The Russian Messenger, the novel belongs to the print culture of 1860s Russia and to the emerging genre of the police procedural. Its obsessive interiority is itself a kind of technology of the self — a way of narrating consciousness that later psychology and modernist fiction inherit.",
+      quote: "Pain and suffering are always inevitable for a large intelligence and a deep heart. The really great men must, I think, have great sadness on earth.",
+      quoteNote: "Rodion Raskolnikov",
+      questions: "Dostoevsky wrote the novel under extreme pressure, serializing it in 12 monthly installments in 1866 while simultaneously writing another novel (The Gambler) to pay off gambling debts. He described his writing process for this book as working 'like a convict in a labor camp', barely leaving his room. The novel is believed to have been inspired by a real-life case of a merchant's son who murdered two elderly women with an axe.",
+      sources: [
+        "Book Summary: https://www.sparknotes.com/lit/crime/",
+        "Planet EBook: https://share.google/oQuIbKMwPUbNVxQWy"
+      ]
+    },
+    {
+      id: "if-you-could-see-the-sun",
+      title: "If You Could See the Sun",
+      author: "Ann Liang",
+      year: "2022",
+      genre: "Speculative Novel",
+      region: "China",
+      isbn: "9781335915849",
+      fallbackCover: "linear-gradient(135deg, #bae6fd, #fde68a)",
+      themes: ["Class", "Invisibility", "Ambition", "Identity", "Surveillance"],
+      summary: "Alice Sun, a scholarship student at an elite Beijing international school, discovers she can turn invisible — and uses the power to fund her family's needs by exposing her classmates' secrets, until the cost becomes too high.",
+      techNote: "The invisibility power is a metaphor for the surveillance economy of elite schools — the smartphone, the social feed, and the rumor mill as technologies that both expose and protect. The novel asks what it means to be seen in a system that rewards performance.",
+      quote: "I think about why I’m doing this. I think about why I want—no, need, always need—the money. More money. I think about how ironic it is, that in order to become the person I’d like to be, I might have to do the last thing others would expect of me. I think about guilt and karma and survival and how being good doesn’t ever promise you anything in this world—only power does that.",
+      quoteNote: "Alice Sun",
+      questions: "Author Ann Liang has said the story was inspired by a mix of Crazy Rich Asians, Chinese dramas (C-dramas), and Gossip Girl. The novel's setting is deeply personal; Liang attended an elite international school in Beijing and drew on the 'shock' of seeing her wealthy classmates' lifestyles to write the class dynamics in the book. It was also her debut novel, published while she was still an undergraduate at the University of Melbourne.",
+      sources: [
+        "Book Summary: https://share.google/5MZpBaJgkpwWnb1iZ",
+        "Overdrive: https://www.overdrive.com/media/8986706/if-you-could-see-the-sun"
+      ]
+    },
+    {
+      id: "sir-gawain",
+      title: "Sir Gawain and the Green Knight",
+      author: "Pearl Poet (Anonymous)",
+      year: "14th century",
+      genre: "Alliterative Romance",
+      region: "Arthurian",
+      isbn: "0140440925",
+      fallbackCover: "linear-gradient(135deg, #bbf7d0, #d9f99d)",
+      themes: ["Chivalry", "Honor", "Temptation", "Faith", "Mortality"],
+      summary: "Sir Gawain accepts a challenge from a mysterious Green Knight, who offers to receive a blow if Gawain will return one a year later. The poem follows Gawain's journey to the Green Chapel and his test of honor, courage, and honesty.",
+      techNote: "The poem survives in a single manuscript (Cotton Nero A.x) and is written in alliterative verse, a medium tied to oral recitation and Northern English dialect. Its beheading game, pentangle, and exchange-of-winnings plot are symbolic technologies that structure the moral test.",
+      quote: "I am the weakest, the most wanting in wisdom, I know, And my life, if lost, would be least missed, truly. Only through your being my uncle, am I to be valued; No bounty but your blood in my body do I know. And since this affair is too foolish to fall to you, And I first asked it of you, make it over to me; And if I fail to speak fittingly, let this full court judge Without blame.",
+      quoteNote: "Gawain",
+      questions: "The entire poem survives on just a single manuscript (Cotton Nero A.x), which also contains three religious texts by the same unknown author, now dubbed the 'Pearl Poet'. The manuscript was lost for centuries before resurfacing in the 19th century, and it wasn't published until 1839. The poem has fascinated modern writers, including J.R.R. Tolkien, who produced his own translation of it.",
+      sources: [
+        "Book Summary: https://www.sparknotes.com/lit/gawain/",
+        "Poetry in Translation: https://share.google/tr976Uho037wJNRiw"
+      ]
+    },
+    {
+      id: "ballad-songbirds",
+      title: "The Ballad of Songbirds and Snakes",
+      author: "Suzanne Collins",
+      year: "2020",
+      genre: "Dystopian Novel",
+      region: "Panem",
+      isbn: "9781338635171",
+      fallbackCover: "linear-gradient(135deg, #e2e8f0, #f1f5f9)",
+      themes: ["Power", "Corruption", "Survival", "Morality", "Performance"],
+      summary: "A prequel to The Hunger Games following a young Coriolanus Snow as a mentor in the 10th Hunger Games, tracing his transformation from a sympathetic student into the future tyrant of Panem.",
+      techNote: "The novel shows the early, low-tech Hunger Games — before the elaborate arenas and broadcasting of later books — and asks how a society builds a media spectacle out of suffering. The 'technology' is institutional and rhetorical as much as mechanical.",
+      quote: "You’ve no right to starve people, to punish them for no reason. No right to take away their life and freedom. Those are things everyone is born with, and they’re not yours for the taking. Winning a war doesn’t give you that right. Having more weapons doesn’t give you that right. Being from the Capitol doesn’t give you that right. Nothing does",
+      quoteNote: "Sejanus Plinth",
+      questions: "In this prequel, the word 'Katniss' is only used to refer to a flowering plant that grows potatoes; the future heroine does not exist yet in this timeline. The book explains the origin of the song 'The Hanging Tree', revealing that it was written by the character Lucy Gray Baird. It also details the beginnings of the Hunger Games, including the introduction of tribute interviews and the unleashing of mutated animals into the arena.",
+      sources: [
+        "Book Summary: https://share.google/rHitP0xunAhNyXlnv",
+        "Notability: https://share.google/xtThJANoHzQF3JxDI"
+      ]
+    },
+    {
+      id: "nineteen-eighty-four",
+      title: "1984",
+      author: "George Orwell",
+      year: "1949",
+      genre: "Dystopian Novel",
+      region: "Oceania",
+      isbn: "0451524934",
+      fallbackCover: "linear-gradient(135deg, #fecdd3, #e5e7eb)",
+      themes: ["Totalitarianism", "Surveillance", "Language", "Truth", "Power"],
+      summary: "Winston Smith, a minor Party functionary in the superstate of Oceania, secretly rebels against the all-seeing Party and its leader Big Brother, using a forbidden diary and a forbidden love affair as acts of resistance.",
+      techNote: "The novel's central technologies — the telescreen, Newspeak, doublethink, and the memory hole — define modern dystopian fiction and anticipate ongoing debates about surveillance, propaganda, and the political control of language.",
+      quote: "Until they become conscious they will never rebel, and until after they have rebelled they cannot become conscious.",
+      quoteNote: "Winston Smith",
+      questions: "George Orwell initially considered naming the novel The Last Man in Europe. He wrote most of the book on the Scottish island of Jura while suffering from tuberculosis, and he nearly drowned in a whirlpool during a break from writing. Orwell worked for the BBC during World War II as a propagandist, and the terrifying 'Room 101' was reportedly inspired by a real room at the BBC where he realized information was being controlled.",
+      sources: [
+        "Book Summary: https://www.sparknotes.com/lit/1984/",
+        "Internet Archive: https://share.google/FGsDyZYUNPgt1avj9"
+      ]
+    },
+    {
+      id: "midnight-library",
+      title: "The Midnight Library",
+      author: "Matt Haig",
+      year: "2020",
+      genre: "Speculative Novel",
+      region: "England",
+      isbn: "9780525559474",
+      fallbackCover: "linear-gradient(135deg, #ddd6fe, #bfdbfe)",
+      themes: ["Regret", "Choice", "Depression", "Possibility", "Meaning"],
+      summary: "Between life and death, Nora Seed finds herself in a library where every book is a life she could have lived, and she must decide whether any of them is a life worth living.",
+      techNote: "The library is a low-tech speculative device — a metaphysical interface for exploring counterfactual lives. Its form draws on quantum-multiverse ideas without requiring technological hardware, making it a useful contrast with the more obviously technological dystopias on this shelf.",
+      quote: "It is the regret itself. It's the regret that makes us shrivel and wither and feel like our own and other people's worst enemy.",
+      quoteNote: "Nora Seed",
+      questions: "Matt Haig wrote the novel as a form of 'self-therapy' while dealing with his own depression. He was stunned when country music legend Dolly Parton publicly said it was one of the two books on her bedside table (alongside the Bible). The book was also a Good Morning America Book Club pick, and Haig has said the film 'It's A Wonderful Life' was a major inspiration for the story.",
+      sources: [
+        "Book Summary: https://www.sparknotes.com/lit/the-midnight-library/",
+        "ICRRD Journal: https://share.google/XB3KxmoyNH9tDYTx9"
+      ]
+    },
+    {
+      id: "gullivers-travels",
+      title: "Gulliver's Travels",
+      author: "Jonathan Swift",
+      year: "1726",
+      genre: "Satirical Novel",
+      region: "England and Ireland",
+      isbn: "9780141439495",
+      fallbackCover: "linear-gradient(135deg, #c7d2fe, #e0e7ff)",
+      themes: ["Satire", "Colonialism", "Science", "Perspective", "Human nature"],
+      summary: "Lemuel Gulliver's voyages to strange societies expose human folly through radical shifts in scale and perspective. The book satirizes politics, experimental science, colonialism, and human pride.",
+      techNote: "A print-era travel narrative that borrows the authority of maps, ships' logs, and scientific reports — then turns that authority against itself. Shifts in scale work like lenses on human behavior.",
+      quote: "This made me reflect, how vain an attempt it is for a man to endeavor to do himself honor among those who are out of all degree of equality or comparison with him.",
+      quoteNote: "Gulliver",
+      questions: "Many common words and concepts originate from this book. The term 'Lilliputian' is used to describe something small, 'Brobdingnagian' means gigantic, and 'Yahoo' became a synonym for a thug or ruffian. Even the computer science terms 'big-endian' and 'little-endian' (describing how bytes are ordered in memory) derive from a satirical conflict in the book about which end of a boiled egg to crack open.",
+      sources: [
+        "Book Summary: https://www.sparknotes.com/lit/gulliver/",
+        "American Literature: https://share.google/QRAg9GkO7ypdK4S1O"
+      ]
+    },
+    {
+      id: "forrest-gump",
+      title: "Forrest Gump",
+      author: "Winston Groom",
+      year: "1986",
+      genre: "Novel",
+      region: "United States",
+      isbn: "0671894455",
+      fallbackCover: "linear-gradient(135deg, #fef3c7, #fed7aa)",
+      themes: ["Innocence", "Chance", "American history", "Media", "Adaptation"],
+      summary: "Forrest narrates his accidental journey through decades of American history, using plain speech and improbable luck to satirize fame, politics, war, and the American Dream.",
+      techNote: "The novel filters history through a first-person oral-style narration — Forrest's voice is the medium. The 1994 film adaptation goes further, using archival footage and visual effects to place its protagonist inside real historical events, making media technology part of how the story is received.",
+      quote: "I still got dreams like anybody else, an ever so often, I am thinkin about how things might of been. An then, all of a sudden, I'm forty, fifty, sixty years ole, you know? Well, so what? I may be a idiot, but most of the time, anyway, I tried to do the right thing-- an dreams is jus dreams, ain't they? So whatever else has happened, I am figgerin this: I can always look back an say, at least I ain't led no hum-drum life",
+      quoteNote: "Forest Gump",
+      questions: "In Winston Groom's original novel, Forrest is 6'6 and 240 pounds (the author envisioned John Goodman for the role). The book is much wilder than the film: Forrest becomes a professional wrestler, a chess grandmaster, an astronaut, and even plays the title role in a remake of The Creature from the Black Lagoon. The novel was written in just six weeks after Groom was inspired by his father's story about a slow-witted boy in their neighborhood.",
+      sources: [
+        "Book Summary: https://share.google/itOFUtwKTRwz2X8og",
+        "Overdrive: https://share.google/nPnHINrmjthXr9zsK"
+      ]
+    },
+    {
+      id: "your-laughter",
+      title: "Your Laughter",
+      author: "Pablo Neruda",
+      year: "1952",
+      genre: "Lyric Poem",
+      region: "Chile",
+      isbn: "9780811201292",
+      fallbackCover: "linear-gradient(135deg, #fed7aa, #fecaca)",
+      themes: ["Love", "Resilience", "Joy", "Resistance", "Political struggle"],
+      summary: "Originally published in The Captain's Verses, this poem addresses the speaker's beloved while in exile, contrasting the harshness of political displacement and scarcity with the sustaining, liberating power of her laughter.",
+      techNote: "Written while Neruda was living in exile in Italy, the poem relies on direct lyric address and vivid elemental imagery to turn an intimate personal bond into a portable refuge against state persecution and geographical distance.",
+      quote: "My struggle is harsh and I come back with eyes tired at times from having seen the unchanging earth, but when your laughter enters it rises to the sky seeking me and it opens for me all the doors of life",
+      quoteNote: "Pablo Neruda",
+      questions: "Pablo Neruda wrote this poem while in exile on the island of Capri, having fled Chile due to political persecution. The poem is addressed to Matilde Urrutia, his lover at the time who would later become his third wife. It is a free-verse lyric poem of 47 lines across six stanzas, using natural imagery like water and flowers to describe the sustaining power of her laughter.",
+      sources: [
+        "Analysis: https://share.google/AkxLAkw0U41v368uy",
+        "BabelMatrix: https://www.babelmatrix.org/works/es/Neruda,_Pablo-1904/Tu_risa/en/32878-Your_laughter"
+      ]
+    },
+    {
+      id: "divine-comedy",
+      title: "The Divine Comedy",
+      author: "Dante Alighieri",
+      year: "1320",
+      genre: "Epic Poem",
+      region: "Italy",
+      isbn: "9780030086908",
+      fallbackCover: "linear-gradient(135deg, #fecaca, #e2e8f0)",
+      themes: ["Afterlife", "Justice", "Redemption", "Allegory", "Faith"],
+      summary: "An allegorical epic following Dante's guided journey through the three realms of the Christian afterlife—Inferno, Purgatorio, and Paradiso—tracing the soul's movement from sin and despair toward divine understanding.",
+      techNote: "Dante engineered terza rima—an interlocking three-line rhyme scheme—and chose vernacular Tuscan Italian over scholarly Latin, democratizing epic poetry and creating a structural architecture that mirrors the theological order of his cosmos.",
+      quote: "The more a thing is perfect, the more it feels pleasure and pain",
+      quoteNote: "Virgil",
+      questions: "Dante chose to write his epic in vernacular Tuscan Italian rather than scholarly Latin, a decision that helped standardize the Italian language. He also invented terza rima, an interlocking three-line rhyme scheme (ABA BCB CDC...) that mirrors the theological order of his cosmos and creates a sense of continuous forward motion through the afterlife.",
+      sources: [
+        "Analysis: https://share.google/Nt44IJz3RehY1iewp",
+        "American Literature: https://share.google/VfPmEhLwC2CTAknqd"
+      ]
+    },
+    {
+      id: "emily-dickinson-poems",
+      title: "Poems by Emily Dickinson",
+      author: "Emily Dickinson",
+      year: "1890",
+      genre: "Lyric Poetry Collection",
+      region: "United States",
+      isbn: "9780316184137",
+      fallbackCover: "linear-gradient(135deg, #e0e7ff, #fce7f3)",
+      themes: ["Mortality", "Nature", "Interiority", "Faith", "Language"],
+      summary: "A landmark body of compressed, meditative lyrics exploring death, consciousness, nature, and spiritual doubt through slant rhyme, hymn meter, and radical syntactic compression.",
+      techNote: "Dickinson bypassed conventional nineteenth-century print publishing, binding her manuscripts into hand-sewn fascicles and using dashes and capitalization as visual punctuation to control rhythm, breath, and ambiguity on the page.",
+      quote: "My river runs to thee: Blue sea, wilt welcome me?",
+      quoteNote: "Emily Dickinson",
+      questions: "Dickinson was largely unpublished during her lifetime and bypassed the conventional print market by hand-sewing her poems into small booklets called 'fascicles'. She used dashes and unconventional capitalization as a form of visual punctuation to control rhythm, breath, and ambiguity on the page. After her death, her sister Lavinia discovered nearly 1,800 poems hidden in a dresser drawer, leading to their eventual publication.",
+      sources: [
+        "Emily Dickinson: https://www.britannica.com/biography/Emily-Dickinson",
+        "WordPress: https://share.google/utDhtG2ZLPeKLKM6N"
+      ]
+    }
+  ];
+
+/* ============================================================
+   STATE + STORAGE
+   ============================================================ */
+const STORAGE_KEY = "greatBooksShelf";
+let myShelf = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+const state = { q: "", theme: "all", shelfOnly: false, sort: "default" };
+
+/* ============================================================
+   ELEMENTS
+   ============================================================ */
+const grid = document.getElementById("grid");
+const stats = document.getElementById("stats");
+const searchInput = document.getElementById("search");
+const themeSelect = document.getElementById("theme");
+const shelfOnly = document.getElementById("shelfOnly");
+const modal = document.getElementById("modal");
+const modalContent = document.getElementById("modalContent");
+const modalTitle = document.getElementById("modalTitle");
+const modalMeta = document.getElementById("modalMeta");
+const notebookSheet = document.getElementById("notebookSheet");
+const libraryCardBody = document.getElementById("library-card-body");
+
+/* ============================================================
+   THEME DROPDOWN — built from the data
+   ============================================================ */
+const allThemes = [...new Set(works.flatMap(w => w.themes))].sort();
+themeSelect.innerHTML = `<option value="all">All themes</option>` +
+  allThemes.map(t => `<option value="${t}">${t}</option>`).join("");
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const isOnShelf = id => myShelf.includes(id);
+
+function toggleShelf(id) {
+  myShelf = isOnShelf(id) ? myShelf.filter(x => x !== id) : [...myShelf, id];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(myShelf));
+  render();
+}
+
+function matches(w) {
+  const q = state.q.toLowerCase().trim();
+  const haystack = [w.title, w.author, w.year, w.genre, w.region, w.summary, ...w.themes]
+    .join(" ").toLowerCase();
+  return (!q || haystack.includes(q))
+    && (state.theme === "all" || w.themes.includes(state.theme))
+    && (!state.shelfOnly || isOnShelf(w.id));
+}
+
+function parseYear(str) {
+  if (!str) return 9999;
+  const s = String(str).toLowerCase();
+  const century = s.match(/(\d+)(?:st|nd|rd|th)\s+century/);
+  if (century) {
+    const n = parseInt(century[1]);
+    let base = (n - 1) * 100;
+    if (s.includes("early")) base += 30;
+    else if (s.includes("late")) base += 75;
+    else base += 50;
+    return base;
+  }
+  const num = s.match(/\d{4}/);
+  return num ? parseInt(num[0]) : 9999;
+}
+
+function sortWorks(list, mode) {
+  const copy = [...list];
+  switch (mode) {
+    case "title-az":
+      return copy.sort((a, b) => a.title.localeCompare(b.title));
+    case "author-az":
+      return copy.sort((a, b) =>
+        a.author.localeCompare(b.author) || a.title.localeCompare(b.title)
+      );
+    case "year-asc":
+      return copy.sort((a, b) =>
+        parseYear(a.year) - parseYear(b.year) || a.title.localeCompare(b.title)
+      );
+    case "year-desc":
+      return copy.sort((a, b) =>
+        parseYear(b.year) - parseYear(a.year) || a.title.localeCompare(b.title)
+      );
+    case "default":
+    default:
+      return copy;
+  }
+}
+
+/* ============================================================
+   RENDER THE SHELF — real covers via Open Library
+   ============================================================ */
+function coverUrl(isbn) {
+  return `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
+}
+
+function bookHTML(w) {
+  const imgSrc = w.isbn ? coverUrl(w.isbn) : "";
+  const safeTitle = w.title.replace(/"/g, "&quot;");
+
+  return `<article class="book" data-id="${w.id}" tabindex="0" role="button"
+                   aria-label="Open ${safeTitle} by ${w.author}">
+    <div class="cover-frame" style="background:${w.fallbackCover}">
+      ${w.isbn ? `<img src="${imgSrc}" alt="Cover of ${safeTitle}"
+            loading="lazy"
+            onerror="this.style.display='none';" />` : ""}
+      <button class="fav-btn ${isOnShelf(w.id) ? "fav" : ""}"
+              data-action="shelf" data-id="${w.id}"
+              aria-label="${isOnShelf(w.id) ? "Remove from" : "Add to"} My Shelf"
+              title="${isOnShelf(w.id) ? "Remove from" : "Add to"} My Shelf">
+        ${isOnShelf(w.id) ? "★" : "☆"}
+      </button>
+    </div>
+    <div class="book-caption">
+      <h2>${w.title}</h2>
+      <p class="author">${w.author}</p>
+      <p class="year">${w.year}</p>
+    </div>
+  </article>`;
+}
+
+function renderLibraryCard() {
+  const favs = myShelf.map(id => works.find(w => w.id === id)).filter(Boolean).slice(0, 3);
+  
+  let html = "";
+  for (let i = 0; i < 3; i++) {
+    if (favs[i]) {
+      const w = favs[i];
+      html += `
+        <tr>
+          <td class="col-title">${w.title}<span>${w.author}</span></td>
+          <td class="col-year">${w.year}</td>
+        </tr>
+      `;
+    } else {
+      html += `
+        <tr>
+          <td class="col-title">&nbsp;</td>
+          <td class="col-year">&nbsp;</td>
+        </tr>
+      `;
+    }
+  }
+  libraryCardBody.innerHTML = html;
+}
+
+function render() {
+  let list = works.filter(matches);
+  list = sortWorks(list, state.sort);
+
+  grid.innerHTML = list.length
+    ? list.map(bookHTML).join("")
+    : `<p class="empty">No works match that search or theme.</p>`;
+
+  const label = state.shelfOnly ? "on My Shelf" : "on the shelf";
+  const sortLabel = {
+    "default": "shelf order",
+    "title-az": "title A–Z",
+    "author-az": "author A–Z",
+    "year-asc": "oldest first",
+    "year-desc": "newest first"
+  }[state.sort] || "";
+  stats.textContent = `Showing ${list.length} of ${works.length} works ${label} · sorted by ${sortLabel} · ${myShelf.length} saved to My Shelf`;
+
+  renderLibraryCard();
+}
+
+/* ============================================================
+   OPEN THE READING ROOM — notebook-style, text on the lines
+   ============================================================ */
+
+// Helper to find URLs in text and convert them to clickable links
+function linkify(text) {
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  return text.replace(urlRegex, function(url) {
+    // target="_blank" opens in a new tab. 
+    // rel="noopener noreferrer" is a security best practice.
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+  });
+}
+
+function openReadingRoom(id) {
+  const w = works.find(x => x.id === id);
+  if (!w) return;
+
+  // Picks a consistent pastel color based on the tag's name
+  const getTagStyle = (tag) => {
+    let hash = 0;
+    for (let i = 0; i < tag.length; i++) {
+      hash = tag.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const hue = Math.abs(hash) % 360;
+    return `background: hsl(${hue}, 65%, 90%); color: hsl(${hue}, 45%, 25%); border-color: hsl(${hue}, 50%, 78%);`;
+  };
+
+  modalTitle.textContent = w.title;
+  modalMeta.textContent = `${w.author} · ${w.year} · ${w.genre} · ${w.region}`;
+
+  modalContent.innerHTML = `
+  
+   <h3>Themes</h3>
+    <div class="badges">
+      ${w.themes.map(t => `<button class="badge" data-theme="${t}" style="${getTagStyle(t)}">${t}</button>`).join("")}
+    </div>
+
+    <h3>Synopsis</h3>
+    <p>${w.summary}</p>
+
+    <h3>Technology / Medium</h3>
+    <p>${w.techNote}</p>
+
+    <h3>Favorite Quote</h3>
+    <blockquote>“${w.quote}”</blockquote>
+    <p class="quote-note">${w.quoteNote}</p>
+
+    <h3>Fun Facts</h3>
+    <p>${w.questions}</p>
+
+    <h3>Where To Read</h3>
+    <ul>${w.sources.map(s => `<li>${linkify(s)}</li>`).join("")}</ul>
+  `;
+
+  modalContent.querySelectorAll(".badge").forEach(b => {
+    b.addEventListener("click", () => {
+      state.theme = b.dataset.theme;
+      themeSelect.value = b.dataset.theme;
+      modal.close();
+      render();
+      document.getElementById("stats").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  });
+
+  modal.showModal();
+  if (notebookSheet) notebookSheet.scrollTop = 0;
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+grid.addEventListener("click", (e) => {
+  const favBtn = e.target.closest('[data-action="shelf"]');
+  if (favBtn) {
+    e.stopPropagation();
+    toggleShelf(favBtn.dataset.id);
+    return;
+  }
+  const book = e.target.closest(".book");
+  if (book) openReadingRoom(book.dataset.id);
+});
+
+grid.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const book = e.target.closest(".book");
+  if (book && e.target === book) {
+    e.preventDefault();
+    openReadingRoom(book.dataset.id);
+  }
+});
+
+searchInput.addEventListener("input", e => { state.q = e.target.value; render(); });
+themeSelect.addEventListener("change", e => { state.theme = e.target.value; render(); });
+shelfOnly.addEventListener("change", e => { state.shelfOnly = e.target.checked; render(); });
+document.getElementById("sort").addEventListener("change", e => {
+  state.sort = e.target.value;
+  render();
+});
+
+document.getElementById("closeModal").addEventListener("click", () => modal.close());
+modal.addEventListener("click", e => { if (e.target === modal) modal.close(); });
+
+/* ============================================================
+   PROFILE PICTURE UPLOAD & SAVE
+   ============================================================ */
+const profilePicContainer = document.getElementById("profilePicContainer");
+const profilePicInput = document.getElementById("profilePicInput");
+const profilePicImg = document.getElementById("profilePicImg");
+const profilePicPlaceholder = document.querySelector(".profile-pic-placeholder");
+const PIC_STORAGE_KEY = "greatBooksProfilePic";
+
+// Load saved picture on start
+const savedPic = localStorage.getItem(PIC_STORAGE_KEY);
+if (savedPic) {
+  profilePicImg.src = savedPic;
+  profilePicImg.style.display = "block";
+  profilePicPlaceholder.style.display = "none";
+}
+
+// Trigger file input when clicking the circle
+profilePicContainer.addEventListener("click", () => {
+  profilePicInput.click();
+});
+
+// Handle file selection
+profilePicInput.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    const dataUrl = event.target.result;
+    
+    // Update UI
+    profilePicImg.src = dataUrl;
+    profilePicImg.style.display = "block";
+    profilePicPlaceholder.style.display = "none";
+    
+    // Save to localStorage
+    localStorage.setItem(PIC_STORAGE_KEY, dataUrl);
+  };
+  reader.readAsDataURL(file);
+});
+
+// Generate and insert today's date
+const dateElement = document.getElementById("cardDate");
+const today = new Date();
+const mm = String(today.getMonth() + 1).padStart(2, '0');
+const dd = String(today.getDate()).padStart(2, '0');
+const yyyy = today.getFullYear();
+dateElement.textContent = `${mm}.${dd}.${yyyy}`;
+
+/* ============================================================
+   DOWNLOAD LIBRARY CARD
+   ============================================================ */
+document.getElementById("downloadCardBtn").addEventListener("click", async function () {
+  const card = document.getElementById("libraryCard");
+  const btn = this;
+  
+  btn.textContent = "Generating card...";
+  btn.disabled = true;
+
+  try {
+    const canvas = await html2canvas(card, {
+      scale: 2,
+      backgroundColor: null,
+      useCORS: true
+    });
+
+    const link = document.createElement("a");
+    link.download = "LitArchive-Library-Card.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  } catch (err) {
+    console.error("Failed to generate library card:", err);
+    alert("Could not generate the image. Please try again.");
+  } finally {
+    btn.textContent = "Download Library Card";
+    btn.disabled = false;
+  }
+});
+
+/* ============================================================
+   START
+   ============================================================ */
+render();
+</script>
+</body>
+</html>
