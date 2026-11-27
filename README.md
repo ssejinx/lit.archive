@@ -29,12 +29,11 @@
 
   * Multi-criteria sorting (Shelf order, Title A–Z, Author A–Z, Oldest first, Newest first).
 
-* **Notebook-Style Reading Room:** Clicking any book opens a ruled-paper modal featuring a **Synopsis**, **Technology / Medium** analysis, **Favorite Quote**, **Fun Facts**, and external reading links.
+* **A Lined-Paper Reading Room:** Clicking any book opens up a notebook page with a summary, notes on its medium or technology, a standout quote, trivia, and links to where you can read it.
 
-* **Persistent Favorites ("My Shelf"):** Bookmark favorite titles using `localStorage` and toggle **Display My Shelf** to view saved works.
+* **Your Own Bookmarks ("My Shelf"):** Star your favorites to build a personal shelf that stays saved in your browser, with a quick checkbox to view only the titles you picked.
 
-* **Custom Library Card Generator:** Automatically populates your top 3 favorited books onto a vintage borrower's card, complete with an editable signature, custom profile photo upload, and one-click PNG export powered by `html2canvas`.
-
+* **Downloadable Library Card:** Automatically lists your top three favorites on a classic library card: type in your name, add a profile photo, and download it as an image.
 ## Built With
 
 * **HTML5 & CSS3** (Custom properties, CSS Grid/Flexbox, ruled-notebook styling)
